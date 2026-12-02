@@ -6,6 +6,7 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.UriBuilder;
 import org.keycloak.OAuth2Constants;
+import org.keycloak.OAuthErrorException;
 import org.keycloak.broker.oidc.mappers.AbstractJsonUserAttributeMapper;
 import org.keycloak.broker.provider.AuthenticationRequest;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
@@ -15,10 +16,12 @@ import org.keycloak.crypto.KeyWrapper;
 import org.keycloak.jose.jwe.JWE;
 import org.keycloak.jose.jwe.JWEException;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserSessionModel;
 import org.keycloak.representations.AccessTokenResponse;
 import org.keycloak.representations.IDToken;
 import org.keycloak.representations.JsonWebToken;
+import org.keycloak.services.ErrorResponseException;
 import org.keycloak.util.JsonSerialization;
 
 import java.io.IOException;
@@ -49,6 +52,20 @@ final class FranceConnectIdentityProvider
     logger.debugv("FC Authorization Url: {0}", uriBuilder.build().toString());
 
     return uriBuilder;
+  }
+
+  @Override
+  public void preprocessFederatedIdentity(
+      KeycloakSession session, RealmModel realm, BrokeredIdentityContext context) {
+    try {
+      super.preprocessFederatedIdentity(session, realm, context);
+    }catch (ErrorResponseException e) {
+      if(OAuthErrorException.INVALID_TOKEN.equals(e.getError())) {
+        throw new IdentityBrokerException("OpenID Provider [" + getConfig().getProviderId() + "] did not return the same nonce");
+      }else{
+        throw e;
+      }
+    }
   }
 
   @Override
