@@ -11,11 +11,13 @@ import org.keycloak.broker.provider.AuthenticationRequest;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
 import org.keycloak.broker.provider.IdentityBrokerException;
 import org.keycloak.broker.provider.util.SimpleHttp;
+import org.keycloak.common.util.SecretGenerator;
 import org.keycloak.crypto.KeyWrapper;
 import org.keycloak.jose.jwe.JWE;
 import org.keycloak.jose.jwe.JWEException;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.UserSessionModel;
+import org.keycloak.protocol.oidc.OIDCLoginProtocol;
 import org.keycloak.representations.AccessTokenResponse;
 import org.keycloak.representations.IDToken;
 import org.keycloak.representations.JsonWebToken;
@@ -30,6 +32,7 @@ import static jakarta.ws.rs.core.Response.Status.OK;
 final class FranceConnectIdentityProvider
     extends AbstractBaseIdentityProvider<FranceConnectIdentityProviderConfig> {
 
+  private static final int NONCE_LENGTH = 30;
   private static final String BROKER_NONCE_PARAM = "BROKER_NONCE";
   private static final MediaType APPLICATION_JWT_TYPE = MediaType.valueOf("application/jwt");
 
@@ -45,6 +48,12 @@ final class FranceConnectIdentityProvider
     authenticationSession.setClientNote(
         OAuth2Constants.ACR_VALUES, getConfig().getEidasLevel().toString());
     var uriBuilder = super.createAuthorizationUrl(request);
+
+    if (!getConfig().isDisableNonce()) {
+      var nonce = SecretGenerator.getInstance().randomString(NONCE_LENGTH, SecretGenerator.ALPHANUM);
+      authenticationSession.setClientNote(BROKER_NONCE_PARAM, nonce);
+      uriBuilder.replaceQueryParam(OIDCLoginProtocol.NONCE_PARAM, nonce);
+    }
 
     logger.debugv("FC Authorization Url: {0}", uriBuilder.build().toString());
 

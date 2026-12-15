@@ -88,8 +88,11 @@ class FranceConnectIdentityProviderTest {
       var queryParams = TestUtils.uriQueryStringToMap(authorizationUrl);
 
       assertThat(authorizationUrl.toString()).startsWith(config.getAuthorizationUrl());
-      // france connect requires nonce size to be at least 22
-      assertThat(queryParams).hasEntrySatisfying("nonce", value -> assertThat(value).hasSizeGreaterThanOrEqualTo(22));
+      // france connect requires nonce size to be at least 22 with [a-zA-Z0-9]
+      assertThat(queryParams).hasEntrySatisfying("nonce", value -> assertThat(value)
+          .containsPattern("^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).+$")
+          .hasSizeGreaterThanOrEqualTo(22)
+      );
     }
   }
 
