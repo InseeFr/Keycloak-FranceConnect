@@ -4,7 +4,9 @@ import fr.insee.keycloak.providers.common.EidasLevel;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator.ReplaceUnderscores;
 import org.junit.jupiter.api.Test;
+import org.keycloak.models.IdentityProviderMapperModel;
 import org.keycloak.models.RealmModel;
+import org.mockito.ArgumentCaptor;
 
 import static fr.insee.keycloak.providers.agentconnect.ACFixture.*;
 import static fr.insee.keycloak.providers.agentconnect.AgentConnectIdentityProviderFactory.getAcProviderMappers;
@@ -86,6 +88,21 @@ class AgentConnectIdentityProviderConfigTest {
     alreadySavedConfig.validate(unusedRealm);
 
     verify(unusedRealm, never()).addIdentityProviderMapper(any());
+  }
+
+  @Test
+  void should_attach_default_mappers_to_the_alias_chosen_by_the_user() {
+    var config = givenConfigForIntegrationAndEidasLevel2();
+    config.setAlias("my-proconnect");
+    var realm = mock(RealmModel.class);
+
+    config.validate(realm);
+
+    var mappers = ArgumentCaptor.forClass(IdentityProviderMapperModel.class);
+    verify(realm, atLeastOnce()).addIdentityProviderMapper(mappers.capture());
+    assertThat(mappers.getAllValues())
+        .extracting(IdentityProviderMapperModel::getIdentityProviderAlias)
+        .containsOnly("my-proconnect");
   }
 
   @Test

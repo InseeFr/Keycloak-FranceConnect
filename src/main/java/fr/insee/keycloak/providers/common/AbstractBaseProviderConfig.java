@@ -85,7 +85,10 @@ public abstract class AbstractBaseProviderConfig extends OIDCIdentityProviderCon
     super.validate(realm);
 
     if (!isCreated()) {
-      getDefaultMappers().forEach(realm::addIdentityProviderMapper);
+      getDefaultMappers().forEach(mapper -> {
+        mapper.setIdentityProviderAlias(getAlias());
+        realm.addIdentityProviderMapper(mapper);
+      });
       getConfig().put(IS_CONFIG_CREATED_PROPERTY, "true");
     }
   }
